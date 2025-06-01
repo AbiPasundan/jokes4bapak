@@ -13,9 +13,9 @@
 body {
     display: flex;
     flex-direction: column;
-    align-items: center; /* Pusat horizontal */
-    justify-content: center; /* Pusat vertikal */
-    height: 90vh; /* Tinggi penuh layar */
+    align-items: center; 
+    justify-content: center; 
+    height: 90vh;
     font-family: 'MyFont', sans-serif;
     text-align: center;
     background-color: var(--primary);
@@ -31,17 +31,17 @@ h1 {
     max-width: 50%;
     width: 100%;
     height: 25vh;
-    border: 3px solid var(--second); /* warna dan ketebalan border */
-    padding: 20px; /* beri ruang agar kontennya tidak mepet border */
-    border-radius: 8px; /* opsional: sudut melengkung */
-    background-color: var(--primary); /* opsional: warna latar belakang */
+    border: 3px solid var(--second); 
+    padding: 20px; 
+    border-radius: 8px; 
+    background-color: var(--primary); 
 }
 
 button {
   margin: 5px 100px auto;
   display: block;
   padding: 12px 24px;
-  background-color: var(--second); /* Atur sesuai warna sekunder kamu */
+  background-color: var(--second);
   color: var(--text);
   border: none;
   border-radius: 12px;
@@ -54,7 +54,7 @@ button {
 }
 
 button:hover {
-  background-color: var(--primary); /* Bisa dibalik kalau ingin animasi nyala */
+  background-color: var(--primary);
   color: var(--second);
   transform: scale(1.05);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
@@ -104,13 +104,17 @@ footer .social-icons a {
 }
 
 @media (max-width: 600px) {
+    .body p {
+      font-size: 12px;
+    }
+
     footer .social-icons {
       gap: 10px;
-    }
-  
+    }  
     footer p {
-      font-size: 6px;
+      font-size: 8px;
       text-align: center;
+      max-width: 70%;
     }
   }
   
