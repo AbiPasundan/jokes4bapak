@@ -10,9 +10,13 @@ export interface JokeReaction {
   count: number
 }
 
+export interface ApiResponse<T> {
+  data: T
+}
+
 export interface TrendingJoke {
-  id: string
-  text: string
+  id: number
+  konten: string
   score: number
   views: number
   shares: number
@@ -21,16 +25,28 @@ export interface TrendingJoke {
   createdAt: string
 }
 
+export interface ApiResponseCategory {
+  id: string
+  name: string
+  icon: string
+  description: string
+  color: string
+  total_jokes: string
+}
+
 export interface Category {
   id: string
   name: string
   icon: string
   description: string
-  jokeCount: number
   color: string
+  total_jokes: string
 }
 
-export type JokeCategory = 'receh' | 'absurd' | 'sekolah' | 'keluarga' | 'kerja' | 'random'
+export interface JokeCategory {
+  id: number;
+  nama: string;
+}
 
 export interface ApiErrorResponse {
   message: string
