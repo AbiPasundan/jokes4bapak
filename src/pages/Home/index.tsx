@@ -3,12 +3,13 @@ import { motion } from 'framer-motion'
 import { JokeCard } from '@/components/jokes/JokeCard'
 import { JokeActions } from '@/components/jokes/JokeActions'
 import { FloatingCTAButton } from '@/components/ui/FloatingCTAButton'
-import { useRandomJoke, useFavorites } from '@/hooks'
+import { useRandomJoke, useFavorites } from '@/hooks/useRandomJoke'
 import { staggerContainer, fadeInUp } from '@/animations'
 import BoltIcon from '@mui/icons-material/Bolt'
 
 export function Home() {
   const { joke, isLoading, fetchJoke } = useRandomJoke()
+
   const { addFavorite, removeFavorite, isFavorite } = useFavorites()
 
   const handleToggleFavorite = () => {
@@ -34,15 +35,10 @@ export function Home() {
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
                 letterSpacing: '-0.03em',
-              }}
-            >
-              Jokes2Bapak
+              }} >
+              Jokes4Bapak
             </Typography>
-            <Typography
-              variant="body1"
-              color="text.secondary"
-              sx={{ fontSize: { xs: '1rem', sm: '1.125rem' }, maxWidth: 480, mx: 'auto' }}
-            >
+            <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '1rem', sm: '1.125rem' }, maxWidth: 480, mx: 'auto' }} >
               Koleksi jokes bapak-bapak terlengkap. Bikin ngakak setiap hari! 😂
             </Typography>
           </Box>
@@ -56,16 +52,14 @@ export function Home() {
           joke={joke}
           isFavorite={joke ? isFavorite(joke.id) : false}
           onToggleFavorite={handleToggleFavorite}
-          onFetchNew={fetchJoke}
-        />
+          onFetchNew={fetchJoke} />
       </motion.div>
 
       {!joke && !isLoading && (
         <FloatingCTAButton
           icon={<BoltIcon />}
           onClick={fetchJoke}
-          variant="contained"
-        >
+          variant="contained" >
           Mulai Ngakak!
         </FloatingCTAButton>
       )}

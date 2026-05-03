@@ -7,7 +7,7 @@ import {
 import { motion } from 'framer-motion'
 import { Share, Favorite, FavoriteBorder } from '@mui/icons-material'
 import { PageContainer } from '@/components/layout/PageContainer'
-import { useFavorites } from '@/hooks'
+import { useFavorites } from '@/hooks/useRandomJoke'
 import { CATEGORIES } from '@/constants'
 import { fadeInUp, jokeCardVariants, staggerContainer } from '@/animations'
 import type { Category } from '@/types'
