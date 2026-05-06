@@ -38,5 +38,5 @@ export interface ApiErrorResponse {
 }
 
 export interface RandomJokeResponse {
-  data: string
+  konten: string
 }
