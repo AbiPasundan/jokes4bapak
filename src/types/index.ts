@@ -17,12 +17,8 @@ export interface ApiResponse<T> {
 export interface TrendingJoke {
   id: number
   konten: string
+  created_at: string
   score: number
-  views: number
-  shares: number
-  category: string
-  popularityBadge: 'hot' | 'trending' | 'rising' | 'classic'
-  createdAt: string
 }
 
 export interface ApiResponseCategory {
@@ -31,7 +27,7 @@ export interface ApiResponseCategory {
   icon: string
   description: string
   color: string
-  total_jokes: string
+  total_jokes: number
 }
 
 export interface Category {
@@ -40,7 +36,7 @@ export interface Category {
   icon: string
   description: string
   color: string
-  total_jokes: string
+  total_jokes: number
 }
 
 export interface JokeCategory {
@@ -49,10 +45,14 @@ export interface JokeCategory {
 }
 
 export interface ApiErrorResponse {
-  message: string
+  error?: string
+  message?: string
   status: number
 }
 
 export interface RandomJokeResponse {
+  id: number
   konten: string
+  kategori: string
+  created_at: string
 }
