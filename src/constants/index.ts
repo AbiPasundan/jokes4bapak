@@ -1,6 +1,7 @@
 // export const API_BASE_URL = 'https://candaan-api.vercel.app/api'
 // export const API_BASE_URL = 'http://localhost:3002/api/v1'
-export const API_BASE_URL = import.meta.env.VITE_API_URL
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL ?? 'http://localhost:3003/api'
 
 export const ROUTES = {
   HOME: '/',
