@@ -13,6 +13,7 @@ client.interceptors.response.use(
   (response) => response,
   (error) => {
     const message =
+      error.response?.data?.error ??
       error.response?.data?.message ??
       error.message ??
       'Terjadi kesalahan. Coba lagi ya!'
