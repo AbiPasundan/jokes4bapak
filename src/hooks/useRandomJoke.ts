@@ -1,38 +1,34 @@
-import { useState, useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { jokesApi } from '@/services/api/jokes'
 import type { Joke } from '@/types'
 import { favoritesStore } from '@/store/favorites'
 
-const generateId = (text: string): string =>
-  `joke_${text.slice(0, 20).replace(/\s/g, '_')}_${Date.now()}`
-
 export function useRandomJoke() {
-  const [currentJoke, setCurrentJoke] = useState<Joke | null>(null)
-
   const query = useQuery({
     queryKey: ['random-joke'],
-    queryFn: async () => {
-      const text = await jokesApi.getRandomJoke()
-      const joke: Joke = {
-        id: generateId(text),
-        text,
-        createdAt: new Date().toISOString(),
+    queryFn: async (): Promise<Joke> => {
+      const data = await jokesApi.getRandomJoke()
+      return {
+        id: String(data.id),
+        text: data.konten,
+        category: data.kategori,
+        createdAt: data.created_at,
       }
-      setCurrentJoke(joke)
-      return joke
     },
     enabled: false,
     retry: 2,
     staleTime: 1000 * 30,
   })
 
+  const { refetch } = query
+
   const fetchJoke = useCallback(() => {
-    query.refetch()
-  }, [query])
+    refetch()
+  }, [refetch])
 
   return {
-    joke: currentJoke,
+    joke: query.data ?? null,
     isLoading: query.isFetching,
     error: query.error,
     fetchJoke,
@@ -41,6 +37,18 @@ export function useRandomJoke() {
 
 export function useFavorites() {
   const [favorites, setFavorites] = useState<Joke[]>(favoritesStore.getAll)
+
+  useEffect(() => {
+    const syncFavorites = () => {
+      setFavorites(favoritesStore.getAll())
+    }
+    window.addEventListener('favorites-updated', syncFavorites)
+    window.addEventListener('storage', syncFavorites)
+    return () => {
+      window.removeEventListener('favorites-updated', syncFavorites)
+      window.removeEventListener('storage', syncFavorites)
+    }
+  }, [])
 
   const addFavorite = useCallback((joke: Joke) => {
     const updated = favoritesStore.add(joke)
@@ -53,8 +61,8 @@ export function useFavorites() {
   }, [])
 
   const isFavorite = useCallback(
-    (jokeId: string) => favoritesStore.isFavorite(jokeId),
-    [],
+    (jokeId: string) => favorites.some((j) => j.id === jokeId),
+    [favorites],
   )
 
   return {
