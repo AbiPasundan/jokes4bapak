@@ -10,7 +10,6 @@ import { useTrendingJokes } from '@/hooks/useTrendingJokes'
 
 import type { TrendingType } from '@/services/api/trending'
 import type { TrendingJoke } from '@/types'
-import { useCategoriesJokesApi } from '@/hooks/useCategoriesJokesApi'
 
 const timeFilters: {
   id: TrendingType,
@@ -25,27 +24,24 @@ const timeFilters: {
 export function Trending() {
   const [timeFilter, setTimeFilter] = useState<TrendingType>('daily')
 
-  const { data: jokes = [], isLoading, error, } = useTrendingJokes(timeFilter)
-  const { categories, isLoading: loadingCategory, error: errorCategory } = useCategoriesJokesApi()
+  const { data: jokes = [], isLoading, error } = useTrendingJokes(timeFilter)
 
-  // console.log(jokes)
-  console.log(categories)
-  // console.log(jokes[0])
-
-  const { addFavorite, removeFavorite, isFavorite, } = useFavorites()
+  const { addFavorite, removeFavorite, isFavorite } = useFavorites()
 
   const handleToggleFavorite = (joke: TrendingJoke) => {
-    if (isFavorite(joke.konten)) {
-      removeFavorite(joke.konten)
+    const jokeId = String(joke.id)
+    if (isFavorite(jokeId)) {
+      removeFavorite(jokeId)
     } else {
       addFavorite({
-        id: joke.konten,
+        id: jokeId,
         text: joke.konten,
+        createdAt: joke.created_at,
       })
     }
   }
 
-  if (isLoading || loadingCategory) {
+  if (isLoading) {
     return (
       <PageContainer>
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, }} >
@@ -55,7 +51,7 @@ export function Trending() {
     )
   }
 
-  if (error || errorCategory) {
+  if (error) {
     return (
       <PageContainer>
         <Typography color="error">
@@ -129,7 +125,7 @@ export function Trending() {
             size={{ xs: 12, md: 6 }} >
             <TrendingCard
               joke={joke}
-              isFavorite={isFavorite(joke.konten)}
+              isFavorite={isFavorite(String(joke.id))}
               onToggleFavorite={() =>
                 handleToggleFavorite(joke)
               }
