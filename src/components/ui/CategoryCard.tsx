@@ -9,7 +9,7 @@ interface CategoryCardProps {
   index?: number
 }
 
-export function CategoryCard({ category }: CategoryCardProps) {
+export function CategoryCard({ category, index = 0 }: CategoryCardProps) {
   const navigate = useNavigate()
 
   return (
@@ -17,7 +17,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
       variants={fadeInUp}
       initial="initial"
       animate="animate"
-      transition={{ delay: 2 * 0.05 }} >
+      transition={{ delay: index * 0.05 }} >
       <Card
         sx={{
           cursor: 'pointer',
@@ -33,7 +33,7 @@ export function CategoryCard({ category }: CategoryCardProps) {
         <CardContent>
           <Typography sx={{ fontSize: '2.5rem', mb: 1 }}>{category.icon}</Typography>
           <Typography variant="h6" sx={{ fontWeight: 700 }} gutterBottom>
-            {category.id}
+            {category.name}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
             {category.description}
