@@ -2,6 +2,7 @@ import { Card, CardContent, Typography, Box, IconButton, Tooltip } from '@mui/ma
 import { motion } from 'framer-motion'
 import { Share, Favorite, FavoriteBorder } from '@mui/icons-material'
 import { jokeCardVariants, fadeInUp } from '@/animations'
+import { shareJoke } from '@/utils/share'
 import type { TrendingJoke } from '@/types'
 import { formatDistanceToNow } from 'date-fns'
 import { id as idLocale } from 'date-fns/locale'
@@ -49,7 +50,7 @@ export function TrendingCard({ joke, isFavorite, onToggleFavorite, index = 0 }: 
 
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <Tooltip title="Share">
-                <IconButton size="small">
+                <IconButton size="small" onClick={() => shareJoke(joke.konten)}>
                   <Share fontSize="small" />
                 </IconButton>
               </Tooltip>
