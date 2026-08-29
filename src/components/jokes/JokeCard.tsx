@@ -49,10 +49,10 @@ export function JokeCard({ joke, isLoading }: JokeCardProps) {
           whileTap="tap"
         >
           <Card
-            sx={{
-              background: 'linear-gradient(135deg, text.secondary 0%, #FFF3E0 100%)',
+            sx={(theme) => ({
+              background: `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #FFF3E0 100%)`,
               borderColor: '#F5A62333',
-            }}
+            })}
           >
             <CardContent sx={{ py: { xs: 4, sm: 5, md: 6 } }}>
               <Typography
@@ -74,7 +74,7 @@ export function JokeCard({ joke, isLoading }: JokeCardProps) {
                   size="small"
                   sx={{
                     bgcolor: 'primary.main',
-                    color: 'primary.secondary',
+                    color: 'primary.contrastText',
                     fontWeight: 600,
                     borderRadius: '8px',
                   }}
