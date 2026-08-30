@@ -13,12 +13,19 @@ const navItems = [
   { label: 'Favorit', path: ROUTES.FAVORITES, icon: <FavoriteRoundedIcon /> },
 ]
 
+const isRouteActive = (pathname: string, itemPath: string): boolean => {
+  if (itemPath === ROUTES.CATEGORIES) {
+    return pathname === itemPath || pathname.startsWith(`${itemPath}/`)
+  }
+  return pathname === itemPath
+}
+
 export function MobileBottomNav() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  const currentIndex = navItems.findIndex((item) => item.path === location.pathname)
-  const activeIndex = currentIndex === -1 ? 0 : currentIndex
+  const currentIndex = navItems.findIndex((item) => isRouteActive(location.pathname, item.path))
+  const activeIndex = currentIndex === -1 ? false : currentIndex
 
   return (
     <Paper
@@ -74,7 +81,7 @@ export function MobileBottomNav() {
         }}
       >
         {navItems.map((item) => {
-          const isActive = location.pathname === item.path
+          const isActive = isRouteActive(location.pathname, item.path)
           return (
             <BottomNavigationAction
               key={item.path}
