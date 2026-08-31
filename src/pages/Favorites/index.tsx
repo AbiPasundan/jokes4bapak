@@ -1,14 +1,17 @@
 import { Box, Card, CardContent, Typography, IconButton, Tooltip, Grid } from '@mui/material'
 import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { SectionHeader } from '@/components/ui/SectionHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useFavorites } from '@/hooks/useRandomJoke'
+import { ROUTES } from '@/constants'
 import { jokeCardVariants, fadeInUp } from '@/animations'
 import { Delete, ContentCopy, Share } from '@mui/icons-material'
 import { toast } from 'sonner'
 
 export function Favorites() {
+  const navigate = useNavigate()
   const { favorites, removeFavorite } = useFavorites()
 
   const handleCopy = async (text: string) => {
@@ -41,7 +44,7 @@ export function Favorites() {
           title="Belum ada jokes favorit"
           description="Simpan jokes favorit kamu supaya bisa dibaca lagi kapan saja!"
           actionLabel="Cari Jokes"
-          onAction={() => (window.location.href = '/')}
+          onAction={() => navigate(ROUTES.HOME)}
         />
       </PageContainer>
     )
@@ -56,14 +59,13 @@ export function Favorites() {
 
       <Grid container spacing={3}>
         {favorites.map((joke, index) => (
-          <motion.div
-            key={joke.id}
-            variants={fadeInUp}
-            initial="initial"
-            animate="animate"
-            transition={{ delay: index * 0.05 }}
-          >
-            <Grid size={{ xs: 12, md: 6 }}>
+          <Grid size={{ xs: 12, md: 6 }} key={joke.id}>
+            <motion.div
+              variants={fadeInUp}
+              initial="initial"
+              animate="animate"
+              transition={{ delay: index * 0.05 }}
+            >
               <Card
                 component={motion.div}
                 variants={jokeCardVariants}
@@ -109,8 +111,8 @@ export function Favorites() {
                   </Box>
                 </CardContent>
               </Card>
-            </Grid>
-          </motion.div>
+            </motion.div>
+          </Grid>
         ))}
       </Grid>
     </PageContainer>
