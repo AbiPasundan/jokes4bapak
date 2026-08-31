@@ -1,59 +1,18 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Box, Typography, Card, CardContent, Chip, IconButton,
-  Tooltip, Button, Grid,
+  Tooltip, Button, Grid, CircularProgress,
 } from '@mui/material'
 import { motion } from 'framer-motion'
 import { Share, Favorite, FavoriteBorder } from '@mui/icons-material'
 import { PageContainer } from '@/components/layout/PageContainer'
 import { useFavorites } from '@/hooks/useRandomJoke'
-import { CATEGORIES } from '@/constants'
+import { useCategoriesJokesApi } from '@/hooks/useCategoriesJokesApi'
+import { useJokesByCategory } from '@/hooks/useJokesByCategory'
+import { shareJoke } from '@/utils/share'
 import { fadeInUp, jokeCardVariants, staggerContainer } from '@/animations'
-import type { Category } from '@/types'
-
-// Fake jokes per category for demo
-const CATEGORY_JOKES: Record<string, { id: string; text: string }[]> = {
-  receh: [
-    { id: 'r1', text: '"Kenapa ayam menyeberang jalan? Karena mau ke seberang."' },
-    { id: 'r2', text: '"Apa bedanya tukang bakso sama tukang sate? Kalau tukang bakso mangkal, tukang sate nusuk."' },
-    { id: 'r3', text: '"Kopi apa yang bikin sedih? Kopi-sah, karena nikahnya batal."' },
-    { id: 'r4', text: '"Hewan apa yang namanya dua huruf? U-lar."' },
-    { id: 'r5', text: '"Kenapa sepeda nggak bisa berdiri sendiri? Karena kecapekan (two-tired)."' },
-  ],
-  absurd: [
-    { id: 'a1', text: '"Kenapa astronot kalau tidur miring? Karena kalau telentang jadinya astrotelentang."' },
-    { id: 'a2', text: '"Tau gak kenapa ikan nggak bisa main komputer? Karena takut jaring-annya lambat."' },
-    { id: 'a3', text: '"Kopi apa yang bikin bingung? Kopi-kiran kamu terus."' },
-    { id: 'a4', text: '"Kenapa matahari nggak sekolah? Karena sudah bintang."' },
-    { id: 'a5', text: '"Apa yang lebih dingin dari es? Mantan, soalnya nggak ada angetnya."' },
-  ],
-  sekolah: [
-    { id: 's1', text: '"Guru: Siapa yang bisa kasih contoh kalimat menggunakan kata \'sebenarnya\'? Murid: Saya sebenarnya tidak tahu, Bu."' },
-    { id: 's2', text: '"Kenapa murid bawa tangga ke sekolah? Karena mau masuk SMA (Sekolah Menengah Atas)."' },
-    { id: 's3', text: '"Bu Guru: Apa bahasa Inggrisnya nasi goreng? Murid: Fried rice, Bu. Bu Guru: Kalau mie goreng? Murid: Goodfried mie."' },
-    { id: 's4', text: '"Murid: Bu, saya izin ke toilet. Guru: Kamu sudah besar, harusnya bisa tahan. Murid: Memang besar, Bu, makanya harus dikeluarin."' },
-  ],
-  keluarga: [
-    { id: 'k1', text: '"Bapak ke dokter: Dok, saya sering lupa. Dokter: Sudah berapa lama? Bapak: Sudah berapa lama apa?"' },
-    { id: 'k2', text: '"Ibu: Nak, jangan lupa sarapan! Anak: Kenapa Bu? Ibu: Karena makan siang masih lama."' },
-    { id: 'k3', text: '"Anak: Pak, aku mau uang jajan. Bapak: Mau jajan apa? Anak: Jajan. Bapak: Ya udah jajan aja, nggak usah pake uang."' },
-    { id: 'k4', text: '"Mama: Kamu mau apa buat ultah? Anak: Aku mau dunia damai. Mama: Yang realistis dong. Anak: Aku mau nilai bagus. Mama: Dunia damai ya, Nak."' },
-  ],
-  kerja: [
-    { id: 'w1', text: '"Boss: Kamu kenapa telat? Karyawan: Soalnya ada tulisan School Ahead, Go Slow. Boss: Lalu? Karyawan: Saya jalan kaki, Pak."' },
-    { id: 'w2', text: '"Kenapa programmer suka gelap? Karena kalau terang banyak bug yang kelihatan."' },
-    { id: 'w3', text: '"Meeting jam 9 pagi itu sebenernya bisa jadi email. Tapi ya sudahlah, kopi gratis."' },
-    { id: 'w4', text: '"Karyawan: Pak, saya mau naik gaji. Boss: Kenapa? Karyawan: Ada 3 perusahaan yang ngejar saya. Boss: Perusahaan apa? Karyawan: PLN, PDAM, sama leasing."' },
-  ],
-  random: [
-    { id: 'x1', text: '"Apa persamaan uang dan password? Sama-sama bisa ilang kalau salah simpan."' },
-    { id: 'x2', text: '"WiFi itu seperti cinta. Nggak kelihatan tapi kalau hilang rasanya hampa."' },
-    { id: 'x3', text: '"Apa bedanya kamu sama kalender? Kalender selalu punya tanggal, kamu nggak."' },
-    { id: 'x4', text: '"Kenapa kucing nggak suka online? Karena takut kena mouse."' },
-    { id: 'x5', text: '"Handphone apa yang bisa terbang? Nokia, karena connecting people... ke awan."' },
-  ],
-}
+import type { Category, Joke } from '@/types'
 
 const REACTION_SETS = [
   [
@@ -82,12 +41,60 @@ export function CategoryDetail() {
   const { categoryId } = useParams<{ categoryId: string }>()
   const { addFavorite, removeFavorite, isFavorite } = useFavorites()
   const [activeFilter, setActiveFilter] = useState('Terbaru')
-  const [visibleCount, setVisibleCount] = useState(3)
+  const [visibleState, setVisibleState] = useState({ categoryId, count: 3 })
+  const visibleCount =
+    visibleState.categoryId === categoryId ? visibleState.count : 3
 
-  const category = CATEGORIES.find((c) => c.id === categoryId)
-  const otherCategories = CATEGORIES.filter((c) => c.id !== categoryId)
-  const jokes = categoryId ? CATEGORY_JOKES[categoryId] ?? [] : []
+  const {
+    categories,
+    isLoading: isCategoriesLoading,
+    error: categoriesError,
+  } = useCategoriesJokesApi()
+  const {
+    data: rawJokes = [],
+    isLoading: isJokesLoading,
+    error: jokesError,
+  } = useJokesByCategory(categoryId)
+
+  const category = categories.find((c) => String(c.id) === categoryId)
+  const otherCategories = categories.filter((c) => String(c.id) !== categoryId)
+
+  const jokes = useMemo(() => {
+    const list = [...rawJokes]
+    if (activeFilter === 'Terbaru') {
+      return list.sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+        return dateB - dateA
+      })
+    }
+    if (activeFilter === 'Ter-Receh') {
+      return list.sort((a, b) => a.text.length - b.text.length)
+    }
+    return list.sort((a, b) => b.text.length - a.text.length)
+  }, [rawJokes, activeFilter])
+
   const visibleJokes = jokes.slice(0, visibleCount)
+
+  if (isCategoriesLoading || isJokesLoading) {
+    return (
+      <PageContainer>
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 10 }}>
+          <CircularProgress />
+        </Box>
+      </PageContainer>
+    )
+  }
+
+  if (categoriesError || jokesError) {
+    return (
+      <PageContainer>
+        <Box sx={{ textAlign: 'center', py: 10 }}>
+          <Typography color="error">Gagal memuat kategori jokes.</Typography>
+        </Box>
+      </PageContainer>
+    )
+  }
 
   if (!category) {
     return (
@@ -99,11 +106,12 @@ export function CategoryDetail() {
     )
   }
 
-  const handleToggleFavorite = (joke: { id: string; text: string }) => {
-    if (isFavorite(joke.id)) {
-      removeFavorite(joke.id)
+  const handleToggleFavorite = (joke: Joke) => {
+    const jokeId = String(joke.id)
+    if (isFavorite(jokeId)) {
+      removeFavorite(jokeId)
     } else {
-      addFavorite({ id: joke.id, text: joke.text })
+      addFavorite({ ...joke, id: jokeId })
     }
   }
 
@@ -168,7 +176,9 @@ export function CategoryDetail() {
               <Button
                 variant="outlined"
                 size="large"
-                onClick={() => setVisibleCount((prev) => prev + 3)}
+                onClick={() =>
+                  setVisibleState({ categoryId, count: visibleCount + 3 })
+                }
                 sx={{
                   px: 5, py: 1.5, borderRadius: '14px', fontWeight: 700,
                   borderColor: 'divider', borderWidth: 2, color: 'text.primary',
@@ -313,7 +323,9 @@ function JokeListCard({ joke, reactions, isFavorite: isFav, onToggleFavorite, in
             </Box>
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               <Tooltip title="Share">
-                <IconButton size="small"><Share fontSize="small" /></IconButton>
+                <IconButton size="small" onClick={() => shareJoke(joke.text)}>
+                  <Share fontSize="small" />
+                </IconButton>
               </Tooltip>
               <Tooltip title={isFav ? 'Hapus favorit' : 'Tambah favorit'}>
                 <IconButton size="small" onClick={onToggleFavorite}>
