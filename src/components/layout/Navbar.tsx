@@ -12,6 +12,13 @@ const navItems = [
   { label: 'Favorit', path: ROUTES.FAVORITES },
 ]
 
+const isRouteActive = (pathname: string, itemPath: string): boolean => {
+  if (itemPath === ROUTES.CATEGORIES) {
+    return pathname === itemPath || pathname.startsWith(`${itemPath}/`)
+  }
+  return pathname === itemPath
+}
+
 export function Navbar() {
   const location = useLocation()
 
@@ -38,7 +45,7 @@ export function Navbar() {
 
             <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: 0.5 }}>
               {navItems.map((item) => {
-                const isActive = location.pathname === item.path
+                const isActive = isRouteActive(location.pathname, item.path)
                 return (
                   <Link
                     key={item.path}
