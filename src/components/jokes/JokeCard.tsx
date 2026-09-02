@@ -50,14 +50,24 @@ export function JokeCard({ joke, isLoading }: JokeCardProps) {
         >
           <Card
             sx={(theme) => ({
-              background: `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #FFF3E0 100%)`,
-              borderColor: '#F5A62333',
+              background:
+                theme.palette.mode === 'light'
+                  ? `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #FFECC7 100%)`
+                  : `linear-gradient(135deg, ${theme.palette.background.paper} 0%, #2A2533 100%)`,
+              border: '1.5px solid',
+              borderColor:
+                theme.palette.mode === 'light' ? '#F5A62380' : '#FFB84D4D',
+              boxShadow:
+                theme.palette.mode === 'light'
+                  ? '0 10px 30px rgba(245, 166, 35, 0.16), 0 2px 10px rgba(45, 45, 58, 0.08)'
+                  : '0 10px 30px rgba(0, 0, 0, 0.35)',
             })}
           >
             <CardContent sx={{ py: { xs: 4, sm: 5, md: 6 } }}>
               <Typography
                 variant="h5"
                 component="p"
+                color="text.primary"
                 sx={{
                   fontWeight: 500,
                   lineHeight: 1.6,
