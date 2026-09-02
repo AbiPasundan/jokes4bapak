@@ -2,6 +2,7 @@ import { Box, IconButton, Tooltip, Typography } from '@mui/material'
 import { motion } from 'framer-motion'
 import { ContentCopy, Share, Favorite, FavoriteBorder, Refresh } from '@mui/icons-material'
 import { toast } from 'sonner'
+import { shareJoke } from '@/utils/share'
 import { buttonHover, buttonTap } from '@/animations'
 import type { Joke } from '@/types'
 
@@ -23,21 +24,9 @@ export function JokeActions({ joke, isFavorite, onToggleFavorite, onFetchNew }: 
     }
   }
 
-  const handleShare = async () => {
+  const handleShare = () => {
     if (!joke) return
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: 'Jokes2Bapak',
-          text: joke.text,
-        })
-      } else {
-        await navigator.clipboard.writeText(joke.text)
-        toast.success('Jokes berhasil disalin untuk dibagikan! 📤')
-      }
-    } catch {
-      toast.error('Gagal membagikan jokes')
-    }
+    shareJoke(joke.text)
   }
 
   return (
