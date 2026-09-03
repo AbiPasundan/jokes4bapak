@@ -10,15 +10,15 @@ const getFavorites = (): Joke[] => {
   }
 }
 
-const FAVORITES_UPDATED_EVENT = 'favorites-updated'
+export const FAVORITES_UPDATED_EVENT = 'favorites-updated'
 
 const saveFavorites = (jokes: Joke[]): void => {
   try {
     localStorage.setItem(STORAGE_KEYS.FAVORITES, JSON.stringify(jokes))
-    window.dispatchEvent(new CustomEvent(FAVORITES_UPDATED_EVENT, { detail: jokes }))
   } catch {
     console.warn('Failed to save favorites to localStorage')
   }
+  window.dispatchEvent(new CustomEvent(FAVORITES_UPDATED_EVENT, { detail: jokes }))
 }
 
 export const favoritesStore = {
