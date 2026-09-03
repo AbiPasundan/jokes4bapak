@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { jokesApi } from '@/services/api/jokes'
 import type { Joke } from '@/types'
-import { favoritesStore } from '@/store/favorites'
+import { STORAGE_KEYS } from '@/constants'
+import { FAVORITES_UPDATED_EVENT, favoritesStore } from '@/store/favorites'
 
 export function useRandomJoke() {
   const query = useQuery({
@@ -39,25 +40,29 @@ export function useFavorites() {
   const [favorites, setFavorites] = useState<Joke[]>(favoritesStore.getAll)
 
   useEffect(() => {
-    const syncFavorites = () => {
-      setFavorites(favoritesStore.getAll())
+    const handleFavoritesUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<Joke[]>).detail
+      setFavorites(Array.isArray(detail) ? detail : favoritesStore.getAll())
     }
-    window.addEventListener('favorites-updated', syncFavorites)
-    window.addEventListener('storage', syncFavorites)
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEYS.FAVORITES || event.key === null) {
+        setFavorites(favoritesStore.getAll())
+      }
+    }
+    window.addEventListener(FAVORITES_UPDATED_EVENT, handleFavoritesUpdated)
+    window.addEventListener('storage', handleStorage)
     return () => {
-      window.removeEventListener('favorites-updated', syncFavorites)
-      window.removeEventListener('storage', syncFavorites)
+      window.removeEventListener(FAVORITES_UPDATED_EVENT, handleFavoritesUpdated)
+      window.removeEventListener('storage', handleStorage)
     }
   }, [])
 
   const addFavorite = useCallback((joke: Joke) => {
-    const updated = favoritesStore.add(joke)
-    setFavorites(updated)
+    favoritesStore.add(joke)
   }, [])
 
   const removeFavorite = useCallback((jokeId: string) => {
-    const updated = favoritesStore.remove(jokeId)
-    setFavorites(updated)
+    favoritesStore.remove(jokeId)
   }, [])
 
   const isFavorite = useCallback(
