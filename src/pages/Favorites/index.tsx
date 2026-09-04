@@ -6,6 +6,7 @@ import { SectionHeader } from '@/components/ui/SectionHeader'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { useFavorites } from '@/hooks/useRandomJoke'
 import { ROUTES } from '@/constants'
+import { shareJoke } from '@/utils/share'
 import { jokeCardVariants, fadeInUp } from '@/animations'
 import { Delete, ContentCopy, Share } from '@mui/icons-material'
 import { toast } from 'sonner'
@@ -20,19 +21,6 @@ export function Favorites() {
       toast.success('Jokes berhasil disalin! 😂')
     } catch {
       toast.error('Gagal menyalin jokes')
-    }
-  }
-
-  const handleShare = async (text: string) => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: 'Jokes2Bapak', text })
-      } else {
-        await navigator.clipboard.writeText(text)
-        toast.success('Jokes berhasil disalin untuk dibagikan! 📤')
-      }
-    } catch {
-      toast.error('Gagal membagikan jokes')
     }
   }
 
@@ -95,7 +83,7 @@ export function Favorites() {
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Bagikan">
-                      <IconButton size="small" onClick={() => handleShare(joke.text)}>
+                      <IconButton size="small" onClick={() => shareJoke(joke.text)}>
                         <Share fontSize="small" />
                       </IconButton>
                     </Tooltip>
