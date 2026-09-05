@@ -2,45 +2,76 @@ import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Box, Typography, Card, CardContent, Chip, IconButton,
-  Tooltip, Button, Grid, CircularProgress,
+  Tooltip, Button, Grid, CircularProgress, TextField, InputAdornment,
 } from '@mui/material'
 import { motion } from 'framer-motion'
-import { Share, Favorite, FavoriteBorder } from '@mui/icons-material'
+import { Share, Favorite, FavoriteBorder, ContentCopy, Search, Close } from '@mui/icons-material'
+import { toast } from 'sonner'
+import { formatDistanceToNow } from 'date-fns'
+import { id as idLocale } from 'date-fns/locale'
 import { PageContainer } from '@/components/layout/PageContainer'
+import { EmptyState } from '@/components/ui/EmptyState'
 import { useFavorites } from '@/hooks/useRandomJoke'
 import { useCategoriesJokesApi } from '@/hooks/useCategoriesJokesApi'
 import { useJokesByCategory } from '@/hooks/useJokesByCategory'
+import { useTrendingJokes } from '@/hooks/useTrendingJokes'
 import { shareJoke } from '@/utils/share'
 import { fadeInUp, jokeCardVariants, staggerContainer } from '@/animations'
-import type { Category, Joke } from '@/types'
+import type { Category, Joke, TrendingJoke } from '@/types'
 
-const REACTION_SETS = [
-  [
-    { emoji: '🤣', label: 'Ngakak', count: 124 },
-    { emoji: '😑', label: 'Receh', count: 42 },
-    { emoji: '😍', label: 'Approved', count: 0 },
-  ],
-  [
-    { emoji: '🤣', label: 'Ngakak', count: 89 },
-    { emoji: '😑', label: 'Receh', count: 12 },
-  ],
-  [
-    { emoji: '🤣', label: 'Ngakak', count: 67 },
-    { emoji: '😑', label: 'Receh', count: 31 },
-    { emoji: '😍', label: 'Approved', count: 0 },
-  ],
-]
+interface FeaturedCategoryJoke {
+  joke: Joke
+  isTrending: boolean
+  score?: number
+}
 
-const FILTER_TABS = [
+function getFeaturedCategoryJoke(
+  jokes: Joke[],
+  trendingJokes: TrendingJoke[],
+): FeaturedCategoryJoke | null {
+  if (jokes.length === 0) return null
+
+  const jokeById = new Map(jokes.map((j) => [j.id, j]))
+  for (const trending of trendingJokes) {
+    const match = jokeById.get(String(trending.id))
+    if (match) {
+      return { joke: match, isTrending: true, score: trending.score }
+    }
+  }
+
+  const sorted = [...jokes].sort((a, b) => Number(a.id) - Number(b.id))
+  const today = new Date()
+  const daySeed =
+    today.getFullYear() * 10000 +
+    (today.getMonth() + 1) * 100 +
+    today.getDate()
+  return { joke: sorted[daySeed % sorted.length], isTrending: false }
+}
+
+async function copyJokeText(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text)
+    toast.success('Jokes berhasil disalin! 😂')
+  } catch {
+    toast.error('Gagal menyalin jokes')
+  }
+}
+
+type SortFilter = 'Terbaru' | 'Terpopuler' | 'Terlama'
+
+const FILTER_TABS: { label: SortFilter; icon: string }[] = [
   { label: 'Terbaru', icon: '✨' },
-  { label: 'Ter-Receh', icon: '😑' },
-  { label: 'Paling Garing', icon: '🍞' },
+  { label: 'Terpopuler', icon: '🔥' },
+  { label: 'Terlama', icon: '🕰️' },
 ]
 
 export function CategoryDetail() {
   const { categoryId } = useParams<{ categoryId: string }>()
   const { addFavorite, removeFavorite, isFavorite } = useFavorites()
-  const [activeFilter, setActiveFilter] = useState('Terbaru')
+  const [activeFilter, setActiveFilter] = useState<SortFilter>('Terbaru')
+  const [searchState, setSearchState] = useState({ categoryId, query: '' })
+  const searchQuery =
+    searchState.categoryId === categoryId ? searchState.query : ''
   const [visibleState, setVisibleState] = useState({ categoryId, count: 3 })
   const visibleCount =
     visibleState.categoryId === categoryId ? visibleState.count : 3
@@ -55,24 +86,40 @@ export function CategoryDetail() {
     isLoading: isJokesLoading,
     error: jokesError,
   } = useJokesByCategory(categoryId)
+  const { data: dailyTrendingJokes = [] } = useTrendingJokes('daily')
+  const { data: allTrendingJokes = [] } = useTrendingJokes('all')
 
   const category = categories.find((c) => String(c.id) === categoryId)
   const otherCategories = categories.filter((c) => String(c.id) !== categoryId)
 
+  const featuredJoke = useMemo(
+    () => getFeaturedCategoryJoke(rawJokes, dailyTrendingJokes),
+    [rawJokes, dailyTrendingJokes],
+  )
+
   const jokes = useMemo(() => {
-    const list = [...rawJokes]
+    const normalizedQuery = searchQuery.trim().toLowerCase()
+    const list = normalizedQuery
+      ? rawJokes.filter((j) => j.text.toLowerCase().includes(normalizedQuery))
+      : [...rawJokes]
+
+    const getTime = (j: Joke) => (j.createdAt ? new Date(j.createdAt).getTime() : 0)
+
     if (activeFilter === 'Terbaru') {
-      return list.sort((a, b) => {
-        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
-        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
-        return dateB - dateA
-      })
+      return list.sort((a, b) => getTime(b) - getTime(a))
     }
-    if (activeFilter === 'Ter-Receh') {
-      return list.sort((a, b) => a.text.length - b.text.length)
+    if (activeFilter === 'Terlama') {
+      return list.sort((a, b) => getTime(a) - getTime(b))
     }
-    return list.sort((a, b) => b.text.length - a.text.length)
-  }, [rawJokes, activeFilter])
+
+    const scoreById = new Map(
+      allTrendingJokes.map((t) => [String(t.id), t.score]),
+    )
+    return list.sort((a, b) => {
+      const scoreDiff = (scoreById.get(b.id) ?? 0) - (scoreById.get(a.id) ?? 0)
+      return scoreDiff !== 0 ? scoreDiff : getTime(b) - getTime(a)
+    })
+  }, [rawJokes, activeFilter, searchQuery, allTrendingJokes])
 
   const visibleJokes = jokes.slice(0, visibleCount)
 
@@ -124,6 +171,7 @@ export function CategoryDetail() {
             category={category}
             otherCategories={otherCategories}
             currentId={categoryId!}
+            featuredJoke={featuredJoke}
           />
         </Grid>
 
@@ -132,9 +180,9 @@ export function CategoryDetail() {
           {/* Category header banner */}
           <CategoryBanner category={category} />
 
-          {/* Filter tabs */}
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1 }}>
+          {/* Filter tabs, search & counter */}
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3, flexWrap: 'wrap', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
               {FILTER_TABS.map((tab) => (
                 <Chip
                   key={tab.label}
@@ -154,21 +202,96 @@ export function CategoryDetail() {
                 />
               ))}
             </Box>
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
+              <TextField
+                size="small"
+                placeholder="Cari di kategori ini..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchState({ categoryId, query: e.target.value })
+                  setVisibleState({ categoryId, count: 3 })
+                }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Search fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: searchQuery ? (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          aria-label="Hapus pencarian"
+                          onClick={() => {
+                            setSearchState({ categoryId, query: '' })
+                            setVisibleState({ categoryId, count: 3 })
+                          }}
+                        >
+                          <Close fontSize="small" />
+                        </IconButton>
+                      </InputAdornment>
+                    ) : null,
+                  },
+                }}
+                sx={{
+                  width: { xs: '100%', sm: 220 },
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '10px',
+                    bgcolor: 'background.paper',
+                  },
+                }}
+              />
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}
+              >
+                {searchQuery.trim()
+                  ? `${jokes.length} / ${rawJokes.length} jokes`
+                  : `${jokes.length} jokes`}
+              </Typography>
+            </Box>
           </Box>
 
           {/* Joke cards */}
-          <motion.div variants={staggerContainer} initial="initial" animate="animate">
-            {visibleJokes.map((joke, index) => (
-              <JokeListCard
-                key={joke.id}
-                joke={joke}
-                reactions={REACTION_SETS[index % REACTION_SETS.length]}
-                isFavorite={isFavorite(joke.id)}
-                onToggleFavorite={() => handleToggleFavorite(joke)}
-                index={index}
-              />
-            ))}
-          </motion.div>
+          {jokes.length === 0 ? (
+            <EmptyState
+              icon={searchQuery.trim() ? '🔍' : '😅'}
+              title={
+                searchQuery.trim()
+                  ? 'Jokes tidak ditemukan'
+                  : 'Belum ada jokes di kategori ini'
+              }
+              description={
+                searchQuery.trim()
+                  ? `Tidak ada jokes yang cocok dengan kata kunci "${searchQuery.trim()}".`
+                  : 'Coba pilih kategori lainnya dulu ya!'
+              }
+              actionLabel={searchQuery.trim() ? 'Reset Pencarian' : undefined}
+              onAction={
+                searchQuery.trim()
+                  ? () => {
+                      setSearchState({ categoryId, query: '' })
+                      setVisibleState({ categoryId, count: 3 })
+                    }
+                  : undefined
+              }
+            />
+          ) : (
+            <motion.div variants={staggerContainer} initial="initial" animate="animate">
+              {visibleJokes.map((joke, index) => (
+                <JokeListCard
+                  key={joke.id}
+                  joke={joke}
+                  isFavorite={isFavorite(joke.id)}
+                  onToggleFavorite={() => handleToggleFavorite(joke)}
+                  index={index}
+                />
+              ))}
+            </motion.div>
+          )}
 
           {/* Load more */}
           {visibleCount < jokes.length && (
@@ -197,10 +320,11 @@ export function CategoryDetail() {
 
 /* ── Sub-components ───────────────────────────────────────────── */
 
-function SidebarContent({ category, otherCategories, currentId }: {
+function SidebarContent({ category, otherCategories, currentId, featuredJoke }: {
   category: Category
   otherCategories: readonly Category[]
   currentId: string
+  featuredJoke: FeaturedCategoryJoke | null
 }) {
   return (
     <Box sx={{ position: { md: 'sticky' }, top: { md: 80 } }}>
@@ -236,20 +360,55 @@ function SidebarContent({ category, otherCategories, currentId }: {
         </CardContent>
       </Card>
 
-      {/* Daily joke card */}
-      <Card sx={{
-        background: `linear-gradient(135deg, ${category.color}30 0%, ${category.color}10 100%)`,
-        borderColor: `${category.color}44`,
-      }}>
-        <CardContent>
-          <Typography variant="caption" sx={{ color: category.color, fontWeight: 700 }}>
-            Daily {category.name}
-          </Typography>
-          <Typography variant="body2" sx={{ mt: 1, lineHeight: 1.6, fontStyle: 'italic', color: 'text.secondary' }}>
-            "Kopi apa yang bikin bingung? Kopi-kiran kamu terus."
-          </Typography>
-        </CardContent>
-      </Card>
+      {/* Daily / top trending joke card */}
+      {featuredJoke && (
+        <Card sx={{
+          background: `linear-gradient(135deg, ${category.color}26 0%, ${category.color}0D 100%)`,
+          borderColor: `${category.color}55`,
+        }}>
+          <CardContent>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{
+                width: 8, height: 8, borderRadius: '50%',
+                bgcolor: category.color, flexShrink: 0,
+              }} />
+              <Typography variant="caption" sx={{ color: 'text.primary', fontWeight: 700 }}>
+                {featuredJoke.isTrending
+                  ? `🔥 Populer Hari Ini · ${category.name}`
+                  : `✨ Daily ${category.name}`}
+              </Typography>
+            </Box>
+            <Typography
+              variant="body2"
+              sx={{ mt: 1.25, lineHeight: 1.6, fontStyle: 'italic', color: 'text.primary' }}
+            >
+              "{featuredJoke.joke.text}"
+            </Typography>
+            <Box sx={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              mt: 1.5, pt: 1, borderTop: '1px solid', borderColor: 'divider',
+            }}>
+              <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                {featuredJoke.isTrending && featuredJoke.score !== undefined
+                  ? `⭐ ${Math.floor(featuredJoke.score)}`
+                  : 'Pilihan hari ini'}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <Tooltip title="Salin">
+                  <IconButton size="small" onClick={() => copyJokeText(featuredJoke.joke.text)}>
+                    <ContentCopy fontSize="inherit" />
+                  </IconButton>
+                </Tooltip>
+                <Tooltip title="Bagikan">
+                  <IconButton size="small" onClick={() => shareJoke(featuredJoke.joke.text)}>
+                    <Share fontSize="inherit" />
+                  </IconButton>
+                </Tooltip>
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+      )}
     </Box>
   )
 }
@@ -293,9 +452,8 @@ function CategoryBanner({ category }: { category: Category }) {
   )
 }
 
-function JokeListCard({ joke, reactions, isFavorite: isFav, onToggleFavorite, index }: {
-  joke: { id: string; text: string }
-  reactions: { emoji: string; label: string; count: number }[]
+function JokeListCard({ joke, isFavorite: isFav, onToggleFavorite, index }: {
+  joke: Joke
   isFavorite: boolean
   onToggleFavorite: () => void
   index: number
@@ -307,21 +465,21 @@ function JokeListCard({ joke, reactions, isFavorite: isFav, onToggleFavorite, in
           <Typography variant="body1" sx={{ mb: 2, lineHeight: 1.8, fontSize: '1.05rem' }}>
             {joke.text}
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-              {reactions.map((r) => (
-                <Chip
-                  key={r.label}
-                  label={`${r.emoji} ${r.label}${r.count ? ` (${r.count})` : ''}`}
-                  size="small"
-                  sx={{
-                    fontWeight: 600, bgcolor: 'background.default',
-                    border: '1px solid', borderColor: 'divider',
-                  }}
-                />
-              ))}
-            </Box>
+          <Box sx={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            pt: 1.5, borderTop: '1px solid', borderColor: 'divider',
+          }}>
+            <Typography variant="caption" color="text.secondary">
+              {joke.createdAt
+                ? formatDistanceToNow(new Date(joke.createdAt), { addSuffix: true, locale: idLocale })
+                : ''}
+            </Typography>
             <Box sx={{ display: 'flex', gap: 0.5 }}>
+              <Tooltip title="Salin">
+                <IconButton size="small" onClick={() => copyJokeText(joke.text)}>
+                  <ContentCopy fontSize="small" />
+                </IconButton>
+              </Tooltip>
               <Tooltip title="Share">
                 <IconButton size="small" onClick={() => shareJoke(joke.text)}>
                   <Share fontSize="small" />
